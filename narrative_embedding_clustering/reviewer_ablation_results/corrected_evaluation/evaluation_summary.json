@@ -1,0 +1,120 @@
+{
+  "status": "complete",
+  "signature": "fb31fc6ef8f72c862dc58e52912522bfbd9d085a90d228bb580af86ecb7141e9",
+  "n_students": 537,
+  "subjects": [
+    "S1",
+    "S2",
+    "S3",
+    "S5",
+    "S6"
+  ],
+  "protocol": "Common shuffled five-fold KFold, seed 42. Training-only narrative thresholds, StandardScaler, PCA8(full SVD), GMM AICc grid K2-10/all four covariance types/20 initializations; training-only RF100, seed42. Fixed offline pretrained MiniLM. Test clusters assigned with training GMM.predict; no cached cohort cluster labels.",
+  "validation_scope": "Held-out-student prediction of same-assessment subject scores; not independent external outcomes.",
+  "pooled_oof_macro_r2": {
+    "Matched_Phrases": 0.40382650289176514,
+    "Matched_Tokens": -0.008611548456473628,
+    "Nar_Clusters+Raw": 0.567962302642868,
+    "Narrative_Clusters": 0.45073694979788687,
+    "Num_Clusters+Raw": 0.5662838731567122,
+    "Numeric_Clusters": 0.3389092239383036,
+    "Raw_Features": 0.5683516721726563
+  },
+  "mean_fold_macro_r2": {
+    "Matched_Phrases": 0.4004177435713582,
+    "Matched_Tokens": -0.014195796516023287,
+    "Nar_Clusters+Raw": 0.5654014893183198,
+    "Narrative_Clusters": 0.44659438329870815,
+    "Num_Clusters+Raw": 0.5633895376808459,
+    "Numeric_Clusters": 0.3362245715288721,
+    "Raw_Features": 0.5655794945984856
+  },
+  "primary_comparison": {
+    "Comparison": "Narrative_vs_Numeric",
+    "Subject": "Macro_mean",
+    "Left": "Narrative_Clusters",
+    "Right": "Numeric_Clusters",
+    "n_pairs": 5,
+    "mean_delta_r2": 0.110369811769836,
+    "sample_sd": 0.05246338460254107,
+    "paired_t_p_two_sided": 0.009279972834879035,
+    "paired_t_ci95_low": 0.04522791588494293,
+    "paired_t_ci95_high": 0.17551170765472907,
+    "wilcoxon_exact_two_sided_p": 0.0625,
+    "test_train_ratio": 0.2500016262806961,
+    "corrected_se": 0.03519357188415645,
+    "corrected_t_p_two_sided": 0.03497963206410092,
+    "corrected_ci95_low": 0.01265679137764296,
+    "corrected_ci95_high": 0.20808283216202905,
+    "corrected_one_sided95_lower": 0.035342508649241156,
+    "corrected_ci90_low": 0.035342508649241156,
+    "corrected_ci90_high": 0.18539711489043084
+  },
+  "ablation_comparisons": [
+    {
+      "Comparison": "Sentence_vs_Matched_Phrases",
+      "Subject": "Macro_mean",
+      "Left": "Narrative_Clusters",
+      "Right": "Matched_Phrases",
+      "n_pairs": 5,
+      "mean_delta_r2": 0.046176639727349866,
+      "sample_sd": 0.04861568593312199,
+      "paired_t_p_two_sided": 0.10089981398843013,
+      "paired_t_ci95_low": -0.01418770724378899,
+      "paired_t_ci95_high": 0.10654098669848872,
+      "wilcoxon_exact_two_sided_p": 0.125,
+      "test_train_ratio": 0.2500016262806961,
+      "corrected_se": 0.032612452485614736,
+      "corrected_t_p_two_sided": 0.2297355410435189,
+      "corrected_ci95_low": -0.04437004434483095,
+      "corrected_ci95_high": 0.13672332379953067,
+      "corrected_one_sided95_lower": -0.02334811229833844,
+      "corrected_ci90_low": -0.02334811229833844,
+      "corrected_ci90_high": 0.11570139175303817
+    },
+    {
+      "Comparison": "Matched_Phrases_vs_Tokens",
+      "Subject": "Macro_mean",
+      "Left": "Matched_Phrases",
+      "Right": "Matched_Tokens",
+      "n_pairs": 5,
+      "mean_delta_r2": 0.4146135400873815,
+      "sample_sd": 0.034564623470235915,
+      "paired_t_p_two_sided": 1.1485527210920622e-05,
+      "paired_t_ci95_low": 0.3716958915129206,
+      "paired_t_ci95_high": 0.4575311886618424,
+      "wilcoxon_exact_two_sided_p": 0.0625,
+      "test_train_ratio": 0.2500016262806961,
+      "corrected_se": 0.023186696206588815,
+      "corrected_t_p_two_sided": 5.748198390438287e-05,
+      "corrected_ci95_low": 0.3502369508988896,
+      "corrected_ci95_high": 0.47899012927587337,
+      "corrected_one_sided95_lower": 0.36518305629383285,
+      "corrected_ci90_low": 0.36518305629383285,
+      "corrected_ci90_high": 0.46404402388093013
+    }
+  ],
+  "noninferiority": {
+    "status": "not tested; no justified margin specified"
+  },
+  "interpretation_limits": [
+    "Same responses underlie engineered inputs and subject-score targets.",
+    "Only five folds; ordinary paired tests assume more independence than overlapping training sets provide.",
+    "Corrected t-test intervals/p-values are approximate; signed-rank sign enumeration is exploratory.",
+    "Exact two-sided signed-rank p-values with five nonzero pairs cannot be below 0.0625.",
+    "Subject-specific and secondary-comparison tests are exploratory, unadjusted for multiplicity.",
+    "Model family/template choice followed earlier cohort exploration; this is not a new independent replication.",
+    "The information-matched controls preserve numbers, precision, order and category meanings, but phrase-to-sentence wording also changes grammatical/function words, length and tokenization. Do not claim an isolated causal effect of syntax.",
+    "Shared-space geometry is descriptive and is reported in both numeric and sentence-PCA views, without cross-space ratios.",
+    "Pooled OOF R2 averaged over subjects differs from the average of within-fold R2.",
+    "No teacher/student intervention or psychological construct validity was tested."
+  ],
+  "legacy_reconciliation": {
+    "archived_commit": "d6b2d86",
+    "archived_numeric_k": 4,
+    "archived_numeric_macro_r2_reproduced": 0.4700942959838016,
+    "current_full_cohort_numeric_k": 5,
+    "current_fixed_label_legacy_protocol_macro_r2": 0.3903151687300032,
+    "conclusion": "Historical figure used stale four-cluster labels cached in marks_with_clusters.csv; not the later five-cluster baseline."
+  }
+}

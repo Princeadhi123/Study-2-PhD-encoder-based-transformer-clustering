@@ -4,15 +4,17 @@ Extracts:
 - Winner K, covariance from model_results_narrative*.csv (lowest AICc)
 - Silhouette (cosine), Calinski-Harabasz, Davies-Bouldin for narrative_best_label
 - ARI (vs Numeric GMM-AICc) from gmm_vs_narrative_metrics*.csv
-- Mean Eta^2 across S1..S5 computed from narrative_clusters + marks_with_clusters
+- Same-assessment mean Eta^2 across the five source subject columns
 
-Also adds a Numeric baseline row using GMM-AICc from numeric_marks_anova_by_cluster.csv.
+Native-space indices are descriptive, not cross-space improvement ratios.
 """
 
 from pathlib import Path
 from scipy import stats
 import numpy as np
 import pandas as pd
+from sklearn.metrics import silhouette_score, calinski_harabasz_score, davies_bouldin_score
+from sklearn.preprocessing import StandardScaler
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -22,7 +24,7 @@ OUT_CSV = NARRATIVE_DIR / "final result" / "final_model_comparison.csv"
 
 TEMPLATES = ["A", "B", "C"]
 MODELS = [("MiniLM", "all_MiniLM_L6_v2"), ("MPNet", "all_mpnet_base_v2")]
-SUBJECTS = ["S1", "S2", "S3", "S4", "S5"]
+SUBJECTS = ["S1", "S2", "S3", "S5", "S6"]
 MARKS_PATH = PROJECT_ROOT / "diagnostics" / "cluster input features" / "marks_with_clusters.csv"
 
 
@@ -55,8 +57,7 @@ def winner_from_model_results(template: str, embedding_id: str) -> dict:
         if not row.empty:
             sil_cosine = float(row["value"].iloc[0])
     if np.isnan(sil_cosine):
-        # Fallback: Euclidean value from the grid (mislabelled but at least numeric).
-        sil_cosine = float(best["silhouette"])
+        raise ValueError(f"Missing cosine silhouette in {metrics_path}; refusing a Euclidean fallback.")
 
     return {
         "K": int(best["K"]),
@@ -79,7 +80,7 @@ def ari_vs_numeric(template: str, embedding_id: str) -> float:
 
 
 def mean_eta_squared(template: str, embedding_id: str) -> float:
-    """Compute mean eta^2 across S1..S5 from narrative_best_label vs marks."""
+    """Compute concurrent, same-assessment eta^2 from source subject columns."""
     suffix = get_template_suffix(template)
     clusters_path = OUTPUT_ROOT / f"template_{template}" / embedding_id / f"narrative_clusters{suffix}.csv"
     clusters_df = pd.read_csv(clusters_path)
@@ -90,16 +91,19 @@ def mean_eta_squared(template: str, embedding_id: str) -> float:
 
     # Merge on IDCode
     id_col = "IDCode" if "IDCode" in marks_df.columns else marks_df.columns[0]
-    merged = clusters_df.merge(marks_df, on=id_col, how="inner")
+    merged = clusters_df.merge(marks_df, on=id_col, how="inner", validate="one_to_one")
+    if len(merged) != len(clusters_df):
+        raise ValueError("Missing subject scores for narrative cluster cohort.")
+    missing = set(SUBJECTS) - set(merged.columns)
+    if missing:
+        raise ValueError(f"Missing source subject columns: {sorted(missing)}")
 
     etas = []
     for subj in SUBJECTS:
-        if subj not in merged.columns:
-            continue
         sub = merged[["narrative_best_label", subj]].dropna()
         if sub.empty:
             continue
-        groups = [g[subj].values for _, g in sub.groupby("narrative_best_label") if len(g) > 1]
+        groups = [g[subj].values for _, g in sub.groupby("narrative_best_label")]
         if len(groups) < 2:
             continue
         # eta^2 = SS_between / SS_total
@@ -119,13 +123,7 @@ def numeric_row() -> dict:
     student_clusters.csv, then the AICc winner (K, cov) is read from
     diagnostics/model results/gmm_model_selection.csv.
     """
-    from sklearn.metrics import silhouette_score, calinski_harabasz_score, davies_bouldin_score
-    from sklearn.preprocessing import StandardScaler
-
-    anova_path = OUTPUT_ROOT / "numeric_marks_anova_by_cluster.csv"
-    df = pd.read_csv(anova_path)
-    sub = df[(df["cluster_label"] == "gmm_aicc_best_label") & (df["outcome"].isin(SUBJECTS))]
-    mean_eta = float(sub["eta_squared"].mean()) if not sub.empty else float("nan")
+    mean_eta = float("nan")
 
     # Recompute internal metrics from the numeric feature space.
     sil = ch = db = float("nan")
@@ -144,11 +142,13 @@ def numeric_row() -> dict:
             "longest_correct_streak", "longest_incorrect_streak",
             "consecutive_correct_rate",
         ]
-        merged = feats.merge(labels_df, on="IDCode", how="inner").dropna(subset=feature_cols + ["gmm_aicc_best_label"])
+        merged = feats.merge(labels_df, on="IDCode", how="inner", validate="one_to_one").dropna(subset=feature_cols + ["gmm_aicc_best_label"])
+        if len(merged) != len(feats):
+            raise ValueError("Numeric feature/label cohort mismatch.")
         X = StandardScaler().fit_transform(merged[feature_cols].to_numpy(dtype=float))
         y = merged["gmm_aicc_best_label"].to_numpy()
         if len(np.unique(y)) > 1:
-            sil = float(silhouette_score(X, y))
+            sil = float(silhouette_score(X, y, metric="cosine"))
             ch = float(calinski_harabasz_score(X, y))
             db = float(davies_bouldin_score(X, y))
             k_val = int(len(np.unique(y)))
@@ -156,10 +156,25 @@ def numeric_row() -> dict:
         # AICc winner K, cov from grid
         gm_df = pd.read_csv(gmm_sel_path)
         best = gm_df.loc[gm_df["aicc"].idxmin()]
-        k_val = int(best["K"])
+        if int(best["K"]) != k_val:
+            raise ValueError("Numeric selection grid and saved labels have different cluster counts.")
         cov_val = str(best["covariance_type"])
+        marks = pd.read_csv(MARKS_PATH)[["IDCode"] + SUBJECTS]
+        scores = merged[["IDCode", "gmm_aicc_best_label"]].merge(
+            marks, on="IDCode", how="left", validate="one_to_one"
+        )
+        if not np.isfinite(scores[SUBJECTS].to_numpy(float)).all():
+            raise ValueError("Missing/nonfinite numeric subject outcomes.")
+        etas = []
+        for subject in SUBJECTS:
+            grand_mean = scores[subject].mean()
+            ss_total = ((scores[subject] - grand_mean) ** 2).sum()
+            groups = scores.groupby("gmm_aicc_best_label")[subject]
+            ss_between = sum(len(g) * (g.mean() - grand_mean) ** 2 for _, g in groups)
+            etas.append(ss_between / ss_total if ss_total > 0 else float("nan"))
+        mean_eta = float(np.mean(etas))
     except Exception as exc:
-        print(f"WARN numeric_row internal metrics: {exc}")
+        raise ValueError(f"Cannot build a consistent numeric comparison row: {exc}") from exc
 
     return {
         "Template": "Numeric",
@@ -167,6 +182,8 @@ def numeric_row() -> dict:
         "Winner K": k_val,
         "Winner Cov": cov_val,
         "Silhouette (Cosine)": round(sil, 4) if not np.isnan(sil) else np.nan,
+        "Silhouette Space": "Standardized numeric features (8 inputs)",
+        "CH/DB Space": "Standardized numeric features (8 inputs)",
         "Calinski-Harabasz": round(ch, 4) if not np.isnan(ch) else np.nan,
         "Davies-Bouldin": round(db, 4) if not np.isnan(db) else np.nan,
         "ARI (vs Numeric)": np.nan,  # self-reference; filled by plot script
@@ -191,6 +208,8 @@ def main() -> None:
                 "Winner K": w["K"],
                 "Winner Cov": w["cov"],
                 "Silhouette (Cosine)": round(w["silhouette"], 4),
+                "Silhouette Space": f"Raw {model_name} embeddings",
+                "CH/DB Space": "Embedding PCA8 (saved full-cohort partition)",
                 "Calinski-Harabasz": round(w["ch"], 4),
                 "Davies-Bouldin": round(w["db"], 4),
                 "ARI (vs Numeric)": round(ari, 4) if not np.isnan(ari) else np.nan,

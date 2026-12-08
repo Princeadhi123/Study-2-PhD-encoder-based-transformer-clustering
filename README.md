@@ -13,6 +13,8 @@ The analysis is therefore organised in two layers:
 - **Narrative-embedding pipeline (main)**: `narrative_embedding_clustering/` (scripts `01_build_narratives.py`–`07_plot_metrics.py`).
 - **Numeric baseline pipeline**: `cluster_knowledge_trajectories.py` and `subjectwise_by_cluster.py`.
 
+**Data availability:** A fresh clone does not include the student datasets or the generated baseline artifacts. Obtain the data through the study's approved access process and place it in `data/` locally. Do not commit student-level data, including derived features, labels, narratives, embeddings, predictions, or fold checkpoints. The revised aggregate figure inputs are kept separately from those local files.
+
 ---
 
 ## 1. Repository structure
@@ -105,7 +107,7 @@ Optional columns:
 
 ## 4. Running the clustering pipeline
 
-### 4.1. Default run (using repository data)
+### 4.1. Default run (using local data)
 
 From the `Study-2` directory:
 
@@ -226,3 +228,42 @@ python compare_models_final.py
 ```
 
 This helps identify which template and embedding model combination yields the best balance of internal structure, agreement with numeric baselines (AICc), and predictive power for subject grades.
+
+## Major-revision evidence checks
+
+Run `python narrative_embedding_clustering/revision_checks.py` with the dependencies listed above. The script writes separate outputs under `narrative_embedding_clustering/reviewer_ablation_results/revision_checks/` and preserves the historical aggregate files. Use `--section audit`, `--section predictive`, or `--section examples` to run one component. Use `--section legacy` to replay the old split semantics with current artifacts; this diagnoses historical result mismatches without relabeling subjects.
+
+- `leakage_audit.json` checks the eight-feature allowlist, reconstructs features from item responses, and tests target-column injection invariance. `subject_item_reconstruction.csv` checks whether subject outcomes reuse those responses. Direct column exclusion is not proof of independent measurement; correlations are descriptive only.
+- `predictive_folds.csv`, `predictive_oof.csv`, and `paired_fold_differences.csv` retain paired five-fold results and errors. `paired_statistics.csv` reports ordinary paired t, exact signed-rank, and approximate corrected t inference. Common shuffled KFold splits differ from the legacy implementation. Predictions are conditional on existing full-cohort clusters; they do not validate an inductive clustering pipeline. OOF rows omit student identifiers but still contain individual-level assessment data and should stay local.
+- `narrative_examples.md` contains three exact saved examples and a feature-content comparison. Paper strategies A/B/C map to code templates C/B/A. The current strategies differ in feature coverage, precision, categories, and syntax, so the examples do not prove a syntax-only ablation.
+- `predictive_summary.json` records protocol limitations and separates pooled out-of-fold R2 from mean fold R2. `manifest.json` records input/source hashes and software versions.
+- `legacy_replay_summary.json` compares the historical aggregate results with that replay; it does not recover missing historical predictions.
+
+No equivalence or non-inferiority margin is assumed. An optional exploratory analysis requires both `--ni-margin VALUE` (an absolute R2 margin) and `--margin-rationale TEXT`. Justify the acceptable loss educationally before interpreting a test; selecting a margin to obtain a favorable result is not valid. Non-significance alone does not demonstrate equivalence. Current source subject labels are preserved; historical labels are not silently remapped.
+
+## Corrected fold-local evaluation (main revised analysis)
+
+The main revised analysis is `narrative_embedding_clustering/corrected_evaluation.py`. It predicts same-assessment subject scores (S1, S2, S3, S5, S6) for held-out students: all narrative thresholds, standardization, PCA (8 components) and GMM AICc selection (K 2-10, all four covariance types, 20 initializations) are fitted within each training fold, and the pretrained MiniLM encoder is loaded from the local HuggingFace snapshot fully offline (`HF_HUB_OFFLINE=1`). Cluster K is chosen per fold and therefore varies across folds.
+
+Run it with the dependencies listed above:
+
+```
+python narrative_embedding_clustering/corrected_evaluation.py
+```
+
+Options: `--model-path PATH` selects a different local encoder snapshot (no network is ever used); `--output-dir DIR` is required when source/configuration changes, because each run directory is pinned by `run_signature.json` (input/config/software hashes). Completed folds are immutable checkpoints under `<output>/folds/`; rerunning reuses only checkpoints whose signature and test rows match, and aborts on mismatch rather than mixing runs.
+
+`python narrative_embedding_clustering/reviewer_ablation.py` now runs only this corrected evaluation by default; the old descriptive analyses are preserved under `--legacy-descriptive` with a warning that they are archived/unrevalidated and not independent external validation. The earlier `revision_checks.py` paired prediction conditional on existing full-cohort clusters is retained as a diagnostic, not the main revised analysis.
+
+Historical reconciliation: the archived 0.470 numeric-cluster figure used stale K=4 labels cached in `marks_with_clusters.csv`; under the legacy protocol with the current K=5 numeric baseline the value is 0.390315. Old aggregate result files are preserved (not overwritten); see `legacy_reconciliation` in `evaluation_summary.json`.
+
+Render the four corrected figures from the frozen results without fitting anything:
+
+```
+python narrative_embedding_clustering/plot_corrected_evaluation.py
+python narrative_embedding_clustering/generate_rebuttal_figures.py   # same corrected set by default
+```
+
+Both write PNG (300 dpi), PDF and SVG under `reviewer_ablation_results/corrected_evaluation/figures/` and publish PNGs to `reviewer_ablation_results/figures/` (the previous fig10 is archived once as `fig10_predictive_validity_legacy_K4.png`). `plot_corrected_evaluation.py` accepts `--results-dir`/`--figures-dir` for fixture testing, refuses missing/incomplete/mismatched run markers, and does no statistical recomputation. `generate_rebuttal_figures.py --legacy-descriptive` renders the archived descriptive figures with a warning. Subject outcomes reuse the same assessment responses as the features, so results are same-assessment associations, not independent external outcomes; information-matched controls (matched tokens/phrases) hold all eight fields, numeric precision and order constant but still differ in grammatical words, length and tokenization, so no isolated syntax effect is claimed. Nothing here asserts that the manuscript text has already been updated.
+
+Figure asset notice: only the corrected `fig10_predictive_validity`, `fig12_information_matched_ablation`, `fig13_shared_geometry` and `fig14_paired_differences` rendered from the frozen `corrected_evaluation` outputs are revised publication candidates. The earlier `fig1`-`fig9` composites and any cross-space ratio views, the theta/external-validity figures, and the legacy `fig10` (preserved as `fig10_predictive_validity_legacy_K4.png`) are archived descriptive analyses — unrevalidated and not substantiation for the revised claims; the old comparison source has been corrected separately and the archived heatmaps must not be cited as updated evidence.

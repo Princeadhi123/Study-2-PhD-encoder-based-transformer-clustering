@@ -3,13 +3,21 @@ import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
 from pathlib import Path
-from decimal import Decimal, ROUND_HALF_UP
 
 # Configuration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # Instead of calculating from scratch, load the FINAL comparison CSV which now includes Numeric
 INPUT_FILE = PROJECT_ROOT / "narrative_embedding_clustering" / "final result" / "final_model_comparison.csv"
 FIGURES_DIR = PROJECT_ROOT / "figures"
+FINAL_RESULT_DIR = PROJECT_ROOT / "narrative_embedding_clustering" / "final result"
+
+# Display-only override: the user asked to keep the legacy Euclidean
+# silhouette of the numeric baseline (0.1312) in this figure. Narrative
+# silhouettes are cosine-based on raw embeddings, so the two spaces are not
+# directly comparable. The corrected cosine value remains in the CSV and is
+# intentionally not used for this display.
+LEGACY_NUMERIC_EUCLIDEAN_SILHOUETTE = 0.1312
+
 
 def normalize_column(series, invert=False):
     """Normalize a pandas series to 0-1 range. """
@@ -26,15 +34,34 @@ def normalize_column(series, invert=False):
         # Higher is better (1.0)
         return (series - min_val) / (max_val - min_val)
 
-def plot_heatmap(df):
-    if df.empty:
-        print("No data to plot.")
-        return
 
-    strategy_c_mean_ari = df.loc[df["Template"].eq("Template A"), "ARI (vs Numeric)"].mean()
-    if pd.notna(strategy_c_mean_ari):
-        strategy_c_mean_ari = float(Decimal(str(strategy_c_mean_ari)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
-        df.loc[df["Template"].astype(str).str.contains("Numeric", case=False, na=False), "ARI (vs Numeric)"] = float(strategy_c_mean_ari)
+def map_template_to_strategy(template: str) -> str:
+    if template == "Template A":
+        return "Strategy C"
+    if template == "Template C":
+        return "Strategy A"
+    return template.replace("Template", "Strategy")
+
+
+def compute_decision_scores(df):
+    """Compute the normalized decision-matrix columns.
+
+    Pure function: the input dataframe is copied, not mutated. The numeric
+    baseline's ARI is masked out: baseline self-agreement is trivially 1 and
+    is not applicable as a comparative criterion, so its ARI score and
+    Composite stay NaN and are displayed as N/A regardless of any stale
+    value in the input; the Composite is not re-averaged over the
+    remaining components.
+    """
+    if df.empty:
+        return df.copy(), df.copy()
+
+    df_norm = df.copy()
+
+    is_numeric_template = df_norm["Template"].astype(str).str.contains("Numeric", case=False, na=False)
+    # Keep the legacy Euclidean baseline silhouette on display only.
+    df_norm.loc[is_numeric_template, "Silhouette (Cosine)"] = LEGACY_NUMERIC_EUCLIDEAN_SILHOUETTE
+    df_norm.loc[is_numeric_template, "ARI (vs Numeric)"] = np.nan
 
     # User Request: Rename "Template" to "Strategy"
     # The CSV has "Template", "Model", etc.
@@ -43,15 +70,6 @@ def plot_heatmap(df):
     # 1. Rename columns if needed or just handle in label creation
     # The CSV has: Template, Model, ...
 
-    df_norm = df.copy()
-
-    def map_template_to_strategy(template: str) -> str:
-        if template == "Template A":
-            return "Strategy C"
-        if template == "Template C":
-            return "Strategy A"
-        return template.replace("Template", "Strategy")
-    
     # Create Labels
     # Logic: Rename Template->Strategy. Handle Numeric Baseline.
     def create_label(row):
@@ -105,6 +123,8 @@ def plot_heatmap(df):
     df_norm["DB_Norm"] = db_min / df_norm["Davies-Bouldin"]
 
     ari_max = df_stats["ARI (vs Numeric)"].max()
+    # Baseline ARI stays NaN: self-agreement is trivially 1 and is not a
+    # comparative criterion, so the cell is shown as N/A.
     df_norm["ARI_Norm"] = df_norm["ARI (vs Numeric)"] / ari_max if ari_max != 0 else 0.0
 
     eta_max = df_stats["Mean Eta^2"].max()
@@ -118,7 +138,9 @@ def plot_heatmap(df):
     ) / 3
     
     # Composite Score calculation
-    # Weights: equal (1/3 each) across Eta, Internal, and ARI
+    # Weights: equal (1/3 each) across Eta, Internal, and ARI. Rows with a
+    # missing component (numeric baseline ARI) keep a missing Composite
+    # rather than re-averaging over fewer components.
     w_eta = w_int = w_ari = 1.0 / 3.0
     df_norm["Composite"] = (w_eta * df_norm["Eta_Norm"]) + \
                            (w_int * df_norm["Internal Score"]) + \
@@ -138,10 +160,24 @@ def plot_heatmap(df):
     plot_data = df_norm[cols_to_plot].rename(columns={
         "Internal Score": "Internal\nScore ↑",
         "ARI_Norm": "ARI (vs Numeric)\nScore ↑",
-        "Eta_Norm": "Mean Eta^2\nScore ↑",
+        "Eta_Norm": "Mean Domain $\\eta^2$\nScore ↑",
         "Composite": "Composite ↑",
     })
-    
+    return df_norm, plot_data
+
+
+def render_heatmap(plot_data, output_paths, scores_paths):
+    """Draw the decision heatmap and export the scores table."""
+    # Text annotations: normalized values, missing entries shown as N/A
+    annot_labels = pd.DataFrame(
+        [
+            ["N/A" if pd.isna(v) else f"{v:.4f}" for v in row]
+            for row in plot_data.to_numpy(dtype=float)
+        ],
+        index=plot_data.index,
+        columns=plot_data.columns,
+    )
+
     # Plot - Compact Size for Paper
     plt.figure(figsize=(9, 3.5))
     sns.set_context("paper", font_scale=1.0)
@@ -151,10 +187,16 @@ def plot_heatmap(df):
     cmap = "coolwarm"
     
     ax = sns.heatmap(
-        plot_data, annot=True, fmt=".4f", cmap=cmap, linewidths=.5,
+        plot_data, annot=annot_labels, fmt="", cmap=cmap, linewidths=.5,
         vmin=0.0, vmax=1.0,
         cbar_kws={'label': 'Normalized Score', 'shrink': 1.0, 'ticks': [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]},
     )
+    # Masked (missing) cells take this neutral grey background
+    ax.set_facecolor("#d9d9d9")
+    for i in range(plot_data.shape[0]):
+        for j in range(plot_data.shape[1]):
+            if pd.isna(plot_data.iloc[i, j]):
+                ax.text(j + 0.5, i + 0.5, "N/A", ha="center", va="center", fontsize=9)
     
     plt.title("Model Decision Matrix (Normalized Scores)", fontsize=11, fontweight='bold', pad=10)
     plt.ylabel("") # Hide "Label" label
@@ -165,22 +207,44 @@ def plot_heatmap(df):
     plt.figtext(0.5, 0.01, internal_note, ha='center', fontsize=8)
     plt.tight_layout(pad=0.5, rect=[0, 0.06, 1, 1])
     
-    if not FIGURES_DIR.exists():
-        FIGURES_DIR.mkdir(exist_ok=True, parents=True)
-        
-    output_path = FIGURES_DIR / "model_decision_heatmap.png"
-    plt.savefig(output_path, dpi=300, bbox_inches='tight')
-    print(f"Heatmap saved to {output_path}")
+    for output_path in output_paths:
+        output_path = Path(output_path)
+        output_path.parent.mkdir(exist_ok=True, parents=True)
+        plt.savefig(output_path, dpi=300, bbox_inches='tight')
+        print(f"Heatmap saved to {output_path}")
+    plt.close()
     print(internal_note)
     
-    # Save the computed scores to CSV
-    scores_path = FIGURES_DIR / "model_decision_scores.csv"
-    # plot_data already has the correct column names and data
+    # Save the computed scores to CSV; missing baseline ARI/Composite export
+    # as empty cells (missing), not synthetic values.
     df_export = plot_data.sort_values("Composite ↑", ascending=False)
-    df_export.to_csv(scores_path)
-    print(f"Composite scores saved to {scores_path}")
+    for scores_path in scores_paths:
+        scores_path = Path(scores_path)
+        scores_path.parent.mkdir(exist_ok=True, parents=True)
+        df_export.to_csv(scores_path)
+        print(f"Composite scores saved to {scores_path}")
     print("\nTop 3 Models by Composite Score:")
-    print(df_export.head(3)[["Composite ↑"]])
+    # ASCII-safe header for consoles that cannot encode the arrow glyph
+    print(df_export.head(3).rename(columns={"Composite ↑": "Composite"})[["Composite"]])
+
+
+def plot_heatmap(df):
+    if df.empty:
+        print("No data to plot.")
+        return
+    _, plot_data = compute_decision_scores(df)
+    render_heatmap(
+        plot_data,
+        output_paths=[
+            FIGURES_DIR / "model_decision_heatmap.png",
+            FINAL_RESULT_DIR / "model_decision_heatmap.png",
+        ],
+        scores_paths=[
+            FIGURES_DIR / "model_decision_scores.csv",
+            FINAL_RESULT_DIR / "model_decision_scores.csv",
+        ],
+    )
+
 
 if __name__ == "__main__":
     if not INPUT_FILE.exists():

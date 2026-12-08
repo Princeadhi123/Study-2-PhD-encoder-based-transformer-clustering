@@ -10,11 +10,12 @@ Part 3:  DECISION-WEIGHT SENSITIVITY — composite weight sweep
 Part 4:  ANOVA CONFOUND CHECK — within-subject Kruskal-Wallis tests
 Part 5:  PREDICTIVE VALIDITY — 5-fold CV grade prediction from clusters
 Part 6:  REPRESENTATIONAL VALIDITY — embedding ↔ feature distance correlation
-Part 7:  EXTERNAL VALIDITY — IRT theta + self-perception (independent of clustering features)
+Part 7:  CONCURRENT ASSOCIATIONS — IRT theta + self-perception (provenance must be checked)
 
 Outputs: narrative_embedding_clustering/reviewer_ablation_results/
 """
 
+import argparse
 import sys
 import warnings
 from pathlib import Path
@@ -37,6 +38,8 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.preprocessing import StandardScaler
 from scipy.spatial.distance import pdist
 from scipy.stats import f as f_dist, spearmanr, pearsonr, kruskal, chi2
+
+import corrected_evaluation
 
 warnings.filterwarnings("ignore")
 
@@ -703,73 +706,13 @@ def run_anova_confound_check():
 # ══════════════════════════════════════════════════════════════════════════
 
 def run_predictive_validity():
+    """Fold-local paired five-fold RF analysis of same-assessment scores.
+
+    Writes to reviewer_ablation_results/corrected_evaluation/; thresholds,
+    scaling, PCA and GMM selection are fitted within training folds only.
+    Scores reuse assessment responses; not independent external validation.
     """
-    Reviewer concern: ARI vs numeric baseline is not external validation.
-    Test: Use cluster membership to predict held-out grades via 5-fold CV.
-    """
-    print("\n" + "=" * 70)
-    print("PART 5: PREDICTIVE VALIDITY (Cross-Validation)")
-    print("Can cluster membership predict held-out student grades?")
-    print("=" * 70)
-
-    marks_df = pd.read_csv(MARKS_PATH)
-    derived_df = pd.read_csv(DERIVED_FEATURES_PATH)
-    nar_df = pd.read_csv(NAR_CLUSTERS_PATH)
-
-    subj_cols = sorted([c for c in marks_df.columns if c.startswith("S") and c[1:].isdigit()])
-    feature_cols = [c for c in derived_df.columns if c != "IDCode"]
-
-    merged = nar_df[["IDCode", "narrative_gmm_aicc_best_label"]].merge(
-        marks_df[["IDCode", "gmm_aicc_best_label"] + subj_cols], on="IDCode", how="inner"
-    ).merge(derived_df, on="IDCode", how="inner")
-
-    nar_dummies = pd.get_dummies(merged["narrative_gmm_aicc_best_label"], prefix="nar_cl")
-    num_dummies = pd.get_dummies(merged["gmm_aicc_best_label"], prefix="num_cl")
-    raw_features = merged[feature_cols].values
-
-    results = []
-    for subj in subj_cols:
-        y = merged[subj].values
-        valid = ~np.isnan(y)
-        if valid.sum() < 50:
-            continue
-        y_valid = y[valid]
-
-        conditions = {
-            "Narrative_Clusters": nar_dummies.values[valid],
-            "Numeric_Clusters": num_dummies.values[valid],
-            "Raw_Features": raw_features[valid],
-            "Nar_Clusters+Raw": np.hstack([nar_dummies.values[valid], raw_features[valid]]),
-            "Num_Clusters+Raw": np.hstack([num_dummies.values[valid], raw_features[valid]]),
-        }
-
-        for cond_name, X in conditions.items():
-            y_binned = pd.qcut(y_valid, q=5, labels=False, duplicates="drop")
-            rf = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)
-            cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-            y_pred = cross_val_predict(rf, X, y_valid, cv=cv, groups=y_binned)
-
-            results.append({
-                "Subject": subj, "Condition": cond_name,
-                "R2": r2_score(y_valid, y_pred),
-                "MAE": mean_absolute_error(y_valid, y_pred),
-                "Pearson_r": pearsonr(y_valid, y_pred)[0],
-            })
-
-    results_df = pd.DataFrame(results)
-    results_df.to_csv(RESULTS_DIR / "predictive_validity_cv.csv", index=False)
-
-    pivot = results_df.pivot(index="Condition", columns="Subject", values="R2")
-    pivot["Mean_R2"] = pivot.mean(axis=1)
-    pivot = pivot.sort_values("Mean_R2", ascending=False)
-    print(f"\n5-Fold CV Predictive Validity (R²):")
-    print(pivot.to_string(float_format=lambda x: f"{x:.3f}"))
-
-    nar_mean = results_df[results_df["Condition"] == "Narrative_Clusters"]["R2"].mean()
-    num_mean = results_df[results_df["Condition"] == "Numeric_Clusters"]["R2"].mean()
-    raw_mean = results_df[results_df["Condition"] == "Raw_Features"]["R2"].mean()
-    print(f"\nMean R²: Narrative={nar_mean:.3f}, Numeric={num_mean:.3f}, Raw={raw_mean:.3f}")
-    return results_df
+    return corrected_evaluation.run_evaluation()
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -866,20 +809,17 @@ def run_representational_validity():
 # ══════════════════════════════════════════════════════════════════════════
 
 def run_external_validity():
-    """
-    Reviewer concern (B1/B4): Numeric baseline is not external; need independent measures.
-    
-    Uses two measures independent of the 8 engineered features:
-      1. IRT theta scores (T10_theta_*) — psychometric ability estimates
-      2. Self-perception scores (self_perception_*, MEAN_PERCPT) — human-reported judgments
-    
-    Tests: Do narrative clusters correlate with these external constructs?
+    """Describe associations with IRT estimates and self-perception measures.
+
+    Exclusion from clustering inputs does not establish measurement independence.
+    Subject scores are reconstructed from the same item responses; IRT calibration
+    provenance is not established in this repository. See revision_checks.py.
     """
     import pandas as pd
     from scipy import stats
     
     THETA_COLS = ["T10_theta_TOTAL", "T10_theta_S1", "T10_theta_S2",
-                  "T10_theta_S3", "T10_theta_S4", "T10_theta_S5"]
+                  "T10_theta_S3", "T10_theta_S5", "T10_theta_S6"]
     PERC_COLS = ["self_perception_1", "self_perception_2", "self_perception_4",
                  "self_perception_5", "self_perception_6", "MEAN_PERCPT"]
     
@@ -951,9 +891,8 @@ def run_external_validity():
     print(f"\nMean eta^2 (theta): {mean_theta_eta:.3f}")
     print(f"Mean eta^2 (perception): {mean_perc_eta:.3f}")
     
-    print("\nCONCLUSION: Narrative clusters explain substantial variance in IRT theta")
-    print(f"  (mean eta^2={mean_theta_eta:.2f}) and modest variance in self-perception")
-    print(f"  (mean eta^2={mean_perc_eta:.2f}), establishing external validity.")
+    print("\nIRT and self-perception associations are descriptive.")
+    print("They do not by themselves establish independent external validity.")
     
     return all_results
 
@@ -962,7 +901,15 @@ def run_external_validity():
 # Main
 # ══════════════════════════════════════════════════════════════════════════
 
-def main():
+def legacy_main():
+    """Archived descriptive reviewer-ablation pipeline.
+
+    WARNING: these analyses predate the corrected fold-local evaluation and
+    are archived/unrevalidated; they do not constitute independent external
+    validation. Use only for historical comparison.
+    """
+    print("WARNING: legacy descriptive analyses are archived/unrevalidated "
+          "and are not independent external validation.\n")
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     print(f"Results will be saved to: {RESULTS_DIR}\n")
 
@@ -981,13 +928,10 @@ def main():
     # Part 4: ANOVA confound check
     run_anova_confound_check()
 
-    # Part 5: Predictive validity (cross-validation)
-    run_predictive_validity()
-
     # Part 6: Representational validity
     run_representational_validity()
 
-    # Part 7: External validity (IRT theta + self-perception)
+    # Part 7: Concurrent associations (IRT theta + self-perception)
     run_external_validity()
 
     # Final summary
@@ -998,6 +942,20 @@ def main():
     print("Files produced:")
     for f in sorted(RESULTS_DIR.glob("*.csv")):
         print(f"  {f.name}")
+
+
+def main():
+    """Default: run only the corrected fold-local same-assessment evaluation."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--legacy-descriptive", action="store_true",
+        help="Run the archived descriptive analyses instead "
+             "(unrevalidated; not independent external validation).")
+    args = parser.parse_args()
+    if args.legacy_descriptive:
+        legacy_main()
+        return
+    run_predictive_validity()
 
 
 if __name__ == "__main__":

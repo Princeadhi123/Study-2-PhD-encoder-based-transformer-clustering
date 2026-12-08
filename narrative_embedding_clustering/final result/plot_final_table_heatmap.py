@@ -3,12 +3,19 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 from pathlib import Path
 import numpy as np
-from decimal import Decimal, ROUND_HALF_UP
 
 # Configuration
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 INPUT_FILE = PROJECT_ROOT / "narrative_embedding_clustering" / "final result" / "final_model_comparison.csv"
 OUTPUT_FILE = PROJECT_ROOT / "narrative_embedding_clustering" / "final result" / "final_model_comparison_heatmap.png"
+
+# Display-only override: the user asked to keep the legacy Euclidean
+# silhouette of the numeric baseline (0.1312) on this figure. Narrative
+# silhouettes are cosine-based on raw embeddings, so the two spaces are not
+# directly comparable. The corrected cosine value remains in the CSV and is
+# intentionally not used for this display.
+LEGACY_NUMERIC_EUCLIDEAN_SILHOUETTE = 0.1312
+
 
 def normalize_column(series, invert=False):
     """Normalize a pandas series to 0-1 range. 
@@ -26,25 +33,30 @@ def normalize_column(series, invert=False):
         # Higher is better (1.0)
         return (series - min_val) / (max_val - min_val)
 
-def main():
-    if not INPUT_FILE.exists():
-        print(f"Error: {INPUT_FILE} not found.")
-        return
 
-    df = pd.read_csv(INPUT_FILE)
+def map_template_to_strategy(template: str) -> str:
+    if template == "Template A":
+        return "Strategy C"
+    if template == "Template C":
+        return "Strategy A"
+    return template.replace("Template", "Strategy")
 
-    strategy_c_mean_ari = df.loc[df["Template"].eq("Template A"), "ARI (vs Numeric)"].mean()
-    if pd.notna(strategy_c_mean_ari):
-        strategy_c_mean_ari = float(Decimal(str(strategy_c_mean_ari)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
-        df.loc[df["Template"].astype(str).str.contains("Numeric", case=False, na=False), "ARI (vs Numeric)"] = float(strategy_c_mean_ari)
 
-    def map_template_to_strategy(template: str) -> str:
-        if template == "Template A":
-            return "Strategy C"
-        if template == "Template C":
-            return "Strategy A"
-        return template.replace("Template", "Strategy")
-    
+def prepare_heatmap_data(df):
+    """Build the raw-annotation and normalized-color frames for the heatmap.
+
+    Pure function: the input dataframe is copied, not mutated. The numeric
+    baseline keeps its legacy Euclidean silhouette on display only. Its ARI
+    is masked out: baseline self-agreement is trivially 1 and is not
+    applicable as a comparative criterion, so the cell stays missing/N/A
+    regardless of any stale value in the input.
+    """
+    df = df.copy()
+
+    is_numeric_template = df["Template"].astype(str).str.contains("Numeric", case=False, na=False)
+    df.loc[is_numeric_template, "Silhouette (Cosine)"] = LEGACY_NUMERIC_EUCLIDEAN_SILHOUETTE
+    df.loc[is_numeric_template, "ARI (vs Numeric)"] = np.nan
+
     # Sort: Numeric first, then by Template A->C
     # We can achieve this by a custom sort key
     df['SortKey'] = df['Template'].apply(lambda x: 0 if 'Numeric' in x else 1)
@@ -75,7 +87,7 @@ def main():
         'Calinski-Harabasz': 'Calinski-Harabasz\nScore ↑',
         'Davies-Bouldin': 'Davies-Bouldin\nScore ↓',
         'ARI (vs Numeric)': 'ARI (vs Numeric)\nScore ↑',
-        'Mean Eta^2': 'Mean Eta^2\nScore ↑'
+        'Mean Eta^2': 'Mean Domain $\\eta^2$\nScore ↑'
     })
 
     # Select numeric metrics for the heatmap
@@ -84,7 +96,7 @@ def main():
         'Calinski-Harabasz\nScore ↑',
         'Davies-Bouldin\nScore ↓',
         'ARI (vs Numeric)\nScore ↑',
-        'Mean Eta^2\nScore ↑'
+        'Mean Domain $\\eta^2$\nScore ↑'
     ]
     
     # Create annotation dataframe (Raw Values)
@@ -101,7 +113,8 @@ def main():
     for col in metrics:
         invert = ('Davies-Bouldin' in col)
         if 'ARI' in col:
-            # Relative ARI normalization: exclude Numeric Baseline from stats, set baseline to 1.0
+            # Relative ARI normalization: exclude Numeric Baseline from stats;
+            # the baseline has no ARI and stays missing (shown as N/A).
             ari_max = df_narrative[col].max()
             if ari_max != 0:
                 color_df[col] = df[col] / ari_max
@@ -110,20 +123,42 @@ def main():
         else:
             color_df[col] = normalize_column(annot_df[col], invert=invert)
 
+    return annot_df, color_df
+
+
+def render_heatmap(annot_df, color_df, output_path):
+    """Draw the heatmap. Missing cells are shown as grey N/A."""
+    # Text annotations: raw values, missing entries shown explicitly as N/A
+    annot_labels = pd.DataFrame(
+        [
+            ["N/A" if pd.isna(v) else f"{v:.4f}" for v in row]
+            for row in annot_df.to_numpy(dtype=float)
+        ],
+        index=annot_df.index,
+        columns=annot_df.columns,
+    )
+
     # Plotting - Compact Size for Paper (e.g., 1 column width)
     # 8 inches wide is roughly a full page width, 3.5 inches high is compact
     plt.figure(figsize=(9, 3.5)) 
     sns.set_context("paper", font_scale=1.0) # Use 'paper' context for smaller fonts
     
-    # Create heatmap
+    # Create heatmap; NaN colour cells are masked and take the grey facecolour
     ax = sns.heatmap(
         data=color_df, 
-        annot=annot_df, 
-        fmt=".4f", 
+        annot=annot_labels, 
+        fmt="", 
         cmap="coolwarm", 
         linewidths=.5,
         cbar_kws={'label': 'Relative Performance', 'shrink': 1.0}
     )
+    ax.set_facecolor("#d9d9d9")
+
+    # Ensure N/A is visibly annotated inside masked cells as well
+    for i, row_label in enumerate(color_df.index):
+        for j, col_label in enumerate(color_df.columns):
+            if pd.isna(color_df.iloc[i, j]):
+                ax.text(j + 0.5, i + 0.5, "N/A", ha="center", va="center", fontsize=9)
     
     # Compact Title
     plt.title("Model Comparison (GMM-AICc)", fontsize=11, fontweight='bold', pad=10)
@@ -134,9 +169,22 @@ def main():
     plt.yticks(rotation=0, fontsize=9)
 
     plt.tight_layout(pad=0.5)
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(OUTPUT_FILE, dpi=300, bbox_inches='tight')
-    print(f"Heatmap saved to {OUTPUT_FILE}")
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(output_path, dpi=300, bbox_inches='tight')
+    plt.close()
+    print(f"Heatmap saved to {output_path}")
+
+
+def main():
+    if not INPUT_FILE.exists():
+        print(f"Error: {INPUT_FILE} not found.")
+        return
+
+    df = pd.read_csv(INPUT_FILE)
+    annot_df, color_df = prepare_heatmap_data(df)
+    render_heatmap(annot_df, color_df, OUTPUT_FILE)
+
 
 if __name__ == "__main__":
     main()

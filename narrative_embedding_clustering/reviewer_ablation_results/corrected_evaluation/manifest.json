@@ -1,0 +1,75 @@
+{
+  "seed": 42,
+  "splits": 5,
+  "gmm_n_init": 20,
+  "gmm_k": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "covariances": [
+    "full",
+    "diag",
+    "tied",
+    "spherical"
+  ],
+  "pca_components": 8,
+  "rf_n_estimators": 100,
+  "features": [
+    "n_items",
+    "accuracy",
+    "avg_rt",
+    "var_rt",
+    "rt_cv",
+    "longest_correct_streak",
+    "longest_incorrect_streak",
+    "consecutive_correct_rate"
+  ],
+  "subjects": [
+    "S1",
+    "S2",
+    "S3",
+    "S5",
+    "S6"
+  ],
+  "branches": {
+    "Narrative_Clusters": "A",
+    "Matched_Tokens": "CONTROLLED_TOKENS",
+    "Matched_Phrases": "CONTROLLED_PHRASE"
+  },
+  "input_sha256": {
+    "narrative_embedding_clustering\\corrected_evaluation.py": "85c344753dba1a563cd01ec9f82cabce6ea23539710ff2f4ec3681a0c7b34375",
+    "narrative_embedding_clustering\\01_build_narratives.py": "530189b24a4ea8e5f82ae91605efe2dd03cee8dbbbadb0bff86d2feb1a21cad9",
+    "narrative_embedding_clustering\\revision_checks.py": "18cc2426f33e8da1068d22161e5993837013e951fec0a8a6e6b1070555795a98",
+    "diagnostics\\cluster input features\\derived_features.csv": "7087852393e2444bd2d6afe605118f535b9b2e6b8bf8108fcb07fd08b9627adf",
+    "diagnostics\\cluster input features\\marks_with_clusters.csv": "8781546e05120604a3445a949566207b91ca57d28eb868947b550464232ee922",
+    "data\\EQTd_DAi_25_cleaned 3_1 for Prince.xlsx": "320346190cbab0fba1ff98f7cb848faaac04bc60a7fcef74df04f47573be325c"
+  },
+  "model_sha256": {
+    "1_Pooling\\config.json": "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23",
+    "config.json": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+    "config_sentence_transformers.json": "061ca9d39661d6c6d6de5ba27f79a1cd5770ea247f8d46412a68a498dc5ac9f3",
+    "model.safetensors": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+    "modules.json": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf",
+    "sentence_bert_config.json": "fc1993fde0a95c24ec6c022539d41cf6e2f7c9721e5415d6fb6897472a9cd4b7",
+    "special_tokens_map.json": "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3",
+    "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+    "tokenizer_config.json": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b",
+    "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  },
+  "software": {
+    "numpy": "2.2.1",
+    "pandas": "2.2.3",
+    "scipy": "1.15.2",
+    "sklearn": "1.6.1",
+    "sentence_transformers": "5.1.2",
+    "torch": "2.7.0+cu118",
+    "transformers": "4.57.3"
+  }
+}

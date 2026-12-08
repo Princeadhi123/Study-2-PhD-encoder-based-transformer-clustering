@@ -1,0 +1,74 @@
+{
+  "n_students": 537,
+  "excluded_incomplete": 0,
+  "subjects": [
+    "S1",
+    "S2",
+    "S3",
+    "S5",
+    "S6"
+  ],
+  "seed": 42,
+  "folds": 5,
+  "protocol": "Sorted-ID common KFold; RF(100 trees, seed=42); fixed full-cohort cluster labels",
+  "pooled_oof_macro_r2": {
+    "Nar_Clusters+Raw": 0.5692091466036109,
+    "Narrative_Clusters": 0.46640455785060875,
+    "Num_Clusters+Raw": 0.5678537121923766,
+    "Numeric_Clusters": 0.38510064941804983,
+    "Raw_Features": 0.5685849560570427
+  },
+  "mean_fold_macro_r2": {
+    "Nar_Clusters+Raw": 0.5663367214041501,
+    "Narrative_Clusters": 0.46267017769436836,
+    "Num_Clusters+Raw": 0.5651623321624278,
+    "Numeric_Clusters": 0.38200531295175433,
+    "Raw_Features": 0.5657715028172827
+  },
+  "primary_comparison": {
+    "Subject": "Macro_mean",
+    "n_pairs": 5,
+    "mean_delta_r2": 0.08066486474261395,
+    "sample_sd": 0.022443370219625197,
+    "paired_t_p_two_sided": 0.0013010036772702505,
+    "paired_t_ci95_low": 0.05279773994254677,
+    "paired_t_ci95_high": 0.10853198954268112,
+    "wilcoxon_exact_two_sided_p": 0.0625,
+    "test_train_ratio": 0.25000162628069605,
+    "corrected_se": 0.015055497641470475,
+    "corrected_t_p_two_sided": 0.005854807803597411,
+    "corrected_ci95_low": 0.03886410200963624,
+    "corrected_ci95_high": 0.12246562747559164,
+    "corrected_one_sided95_lower": 0.04856885047909667,
+    "corrected_ci90_low": 0.04856885047909667,
+    "corrected_ci90_high": 0.11276087900613121
+  },
+  "margin_rationale": null,
+  "noninferiority_status": "not tested: no justified margin supplied",
+  "limitations": [
+    "Full-cohort clusters/thresholds/PCA predate these folds: conditional, transductive analysis.",
+    "Targets use the same item responses as input features: not independent academic outcomes.",
+    "Five fold scores have overlapping training sets. Ordinary t/Wilcoxon are exploratory.",
+    "Corrected t inference is approximate with only five folds; no confirmatory guarantee.",
+    "Subject-specific tests are exploratory and unadjusted; do not count subjects as independent replicates.",
+    "Model/template selection used this cohort; selection uncertainty is not included.",
+    "Pooled OOF R2 averaged over subjects differs from mean within-fold R2.",
+    "New common KFold splits differ from the historical StratifiedKFold implementation.",
+    "Failure to reject a difference does not establish equivalence or non-inferiority."
+  ],
+  "historical_macro_r2": {
+    "Nar_Clusters+Raw": 0.5674904847812022,
+    "Narrative_Clusters": 0.47276255387628696,
+    "Num_Clusters+Raw": 0.56797336356133,
+    "Numeric_Clusters": 0.4700942959838015,
+    "Raw_Features": 0.5688415979105452
+  },
+  "historical_subject_labels": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ],
+  "historical_note": "Aggregate-only legacy file; fold predictions were not saved. No historical p-value can be recovered from means. Subject labels differ; no automatic remapping."
+}

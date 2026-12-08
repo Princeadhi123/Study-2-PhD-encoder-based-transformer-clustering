@@ -1,0 +1,41 @@
+cluster,question,question_text,n_observed,n_missing,cluster_n,response_code_sum,mean_recorded_response
+3,self_perception_1,I like to be in school,56,1,57,171,3.0535714285714284
+3,self_perception_2,I like mathematics,56,1,57,184,3.2857142857142856
+3,self_perception_4,It is important for me to know mathematics,56,1,57,204,3.642857142857143
+3,self_perception_5,I'm good in reading,55,2,57,183,3.327272727272727
+3,self_perception_6,I'm good in writing,56,1,57,189,3.375
+4,self_perception_1,I like to be in school,45,0,45,140,3.111111111111111
+4,self_perception_2,I like mathematics,44,1,45,110,2.5
+4,self_perception_4,It is important for me to know mathematics,44,1,45,129,2.9318181818181817
+4,self_perception_5,I'm good in reading,43,2,45,150,3.488372093023256
+4,self_perception_6,I'm good in writing,44,1,45,145,3.2954545454545454
+0,self_perception_1,I like to be in school,45,2,47,137,3.0444444444444443
+0,self_perception_2,I like mathematics,45,2,47,128,2.8444444444444446
+0,self_perception_4,It is important for me to know mathematics,45,2,47,134,2.977777777777778
+0,self_perception_5,I'm good in reading,43,4,47,143,3.3255813953488373
+0,self_perception_6,I'm good in writing,45,2,47,138,3.066666666666667
+6,self_perception_1,I like to be in school,94,6,100,245,2.606382978723404
+6,self_perception_2,I like mathematics,92,8,100,276,3.0
+6,self_perception_4,It is important for me to know mathematics,91,9,100,290,3.1868131868131866
+6,self_perception_5,I'm good in reading,91,9,100,305,3.3516483516483517
+6,self_perception_6,I'm good in writing,92,8,100,270,2.9347826086956523
+7,self_perception_1,I like to be in school,69,5,74,214,3.101449275362319
+7,self_perception_2,I like mathematics,69,5,74,186,2.6956521739130435
+7,self_perception_4,It is important for me to know mathematics,67,7,74,189,2.8208955223880596
+7,self_perception_5,I'm good in reading,67,7,74,228,3.4029850746268657
+7,self_perception_6,I'm good in writing,68,6,74,215,3.161764705882353
+2,self_perception_1,I like to be in school,82,3,85,252,3.073170731707317
+2,self_perception_2,I like mathematics,81,4,85,231,2.8518518518518516
+2,self_perception_4,It is important for me to know mathematics,81,4,85,227,2.802469135802469
+2,self_perception_5,I'm good in reading,80,5,85,252,3.15
+2,self_perception_6,I'm good in writing,81,4,85,253,3.123456790123457
+5,self_perception_1,I like to be in school,35,4,39,96,2.742857142857143
+5,self_perception_2,I like mathematics,35,4,39,85,2.4285714285714284
+5,self_perception_4,It is important for me to know mathematics,32,7,39,79,2.46875
+5,self_perception_5,I'm good in reading,33,6,39,88,2.6666666666666665
+5,self_perception_6,I'm good in writing,34,5,39,82,2.411764705882353
+1,self_perception_1,I like to be in school,83,7,90,225,2.710843373493976
+1,self_perception_2,I like mathematics,78,12,90,178,2.282051282051282
+1,self_perception_4,It is important for me to know mathematics,76,14,90,178,2.3421052631578947
+1,self_perception_5,I'm good in reading,79,11,90,240,3.037974683544304
+1,self_perception_6,I'm good in writing,79,11,90,224,2.8354430379746836

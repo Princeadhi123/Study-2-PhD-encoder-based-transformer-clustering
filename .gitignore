@@ -205,3 +205,37 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Local study inputs and generated baseline artifacts
+/data/
+/diagnostics/
+/figures/**/*
+!/figures/**/
+!/figures/**/*.py
+/narrative_embedding_clustering/figures/
+/narrative_embedding_clustering/outputs/**/*
+!/narrative_embedding_clustering/outputs/**/
+!/narrative_embedding_clustering/outputs/**/*.py
+
+# Student-level evaluation records and exact examples
+/narrative_embedding_clustering/reviewer_ablation_results/**/predictive_oof.csv
+/narrative_embedding_clustering/reviewer_ablation_results/corrected_evaluation/folds/
+/narrative_embedding_clustering/reviewer_ablation_results/revision_checks/narrative_examples.*
+/narrative_embedding_clustering/reviewer_ablation_results/comment_1_2/audit/theta_score_lookup.csv
+/narrative_embedding_clustering/reviewer_ablation_results/comment_1_2/matched_examples.json
+
+# Local manuscript drafts and superseded figure exports
+/narrative_embedding_clustering/reviewer_ablation_results/comment_1_2/APPENDIX_A_REVISED.md
+/narrative_embedding_clustering/reviewer_ablation_results/comment_1_2/apply_appendix_a.py
+/narrative_embedding_clustering/reviewer_ablation_results/comment_1_2/mark_appendix_blue.py
+/narrative_embedding_clustering/reviewer_ablation_results/comment_1_2/REVISION_WORKING_DRAFT.md
+/narrative_embedding_clustering/reviewer_ablation_results/corrected_evaluation/REBUTTAL_DRAFT.*
+/narrative_embedding_clustering/reviewer_ablation_results/corrected_evaluation/MANUSCRIPT_REVISION_NOTES.md
+/narrative_embedding_clustering/reviewer_ablation_results/corrected_evaluation/figure_archive_*/
+/narrative_embedding_clustering/reviewer_ablation_results/figures/_archive/
+/narrative_embedding_clustering/reviewer_ablation_results/figures/fig9_anova_confound.pdf
+/narrative_embedding_clustering/reviewer_ablation_results/figures/fig9_anova_confound.svg
+/narrative_embedding_clustering/reviewer_ablation_results/figures/fig12_theta_line_chart_s1_s5.pdf
+/narrative_embedding_clustering/reviewer_ablation_results/figures/fig12_theta_line_chart_s1_s5.svg
+/narrative_embedding_clustering/reviewer_ablation_results/figures/fig13_external_validity_perception.pdf
+/narrative_embedding_clustering/reviewer_ablation_results/figures/fig13_external_validity_perception.svg

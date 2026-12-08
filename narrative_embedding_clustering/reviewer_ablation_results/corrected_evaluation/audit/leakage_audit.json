@@ -1,0 +1,46 @@
+{
+  "n_feature_students": 537,
+  "n_workbook_students": 541,
+  "raw_students_excluded_from_features": 4,
+  "numeric_feature_allowlist": [
+    "n_items",
+    "accuracy",
+    "avg_rt",
+    "var_rt",
+    "rt_cv",
+    "longest_correct_streak",
+    "longest_incorrect_streak",
+    "consecutive_correct_rate"
+  ],
+  "direct_target_columns_selected": 0,
+  "feature_reconstruction": "passed",
+  "target_column_injection_invariance": "passed: raw derivation, scaling, all narratives",
+  "saved_narrative_matches": [
+    {
+      "paper_strategy": "A",
+      "code_template": "C",
+      "matched_texts": 537,
+      "total": 537
+    },
+    {
+      "paper_strategy": "B",
+      "code_template": "B",
+      "matched_texts": 537,
+      "total": 537
+    },
+    {
+      "paper_strategy": "C",
+      "code_template": "A",
+      "matched_texts": 537,
+      "total": 537
+    }
+  ],
+  "item_response_matches": 30837,
+  "item_response_comparisons": 30837,
+  "response_sum_equals_workbook_TOTAL": 541,
+  "subject_scores_exactly_reconstructed": true,
+  "theta_provenance": "unverified: IRT fitting code and calibration source are absent",
+  "independence_conclusion": "Direct target columns are excluded, but subject scores are sums of the same responses used for accuracy/streak features. They are not independent external outcomes.",
+  "scope": "Checks current source and local artifacts, not historical execution. Numeric GMM uses scaled features; its PCA is for analysis/plots. Narrative PCA/GMM reads saved embeddings. Text equality does not authenticate embedding/model provenance. Cohort-fitted thresholds, PCA, and cluster labels are not fold-local.",
+  "correlation_note": "Associations are descriptive, not leakage tests; constant features have undefined correlations."
+}

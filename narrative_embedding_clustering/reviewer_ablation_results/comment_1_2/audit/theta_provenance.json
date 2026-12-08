@@ -1,0 +1,104 @@
+{
+  "workbook_sha256": "320346190cbab0fba1ff98f7cb848faaac04bc60a7fcef74df04f47573be325c",
+  "scope": "Observed workbook mappings; no IRT calibration or model fitting.",
+  "source_n": 541,
+  "cluster_n": 537,
+  "checks": [
+    {
+      "raw_score": "TOTAL",
+      "theta": "T10_theta_TOTAL",
+      "n": 541,
+      "item_sum_exact_matches": 541,
+      "raw_score_levels": 48,
+      "theta_levels": 48,
+      "theta_lookup_exact_matches": 541,
+      "strictly_increasing": true,
+      "theta_formula_cells": 0,
+      "raw_score_codebook_label": "TOTAL SUM",
+      "theta_codebook_label": "T10_theta_TOTAL"
+    },
+    {
+      "raw_score": "S1",
+      "theta": "T10_theta_S1",
+      "n": 541,
+      "item_sum_exact_matches": 541,
+      "raw_score_levels": 16,
+      "theta_levels": 16,
+      "theta_lookup_exact_matches": 541,
+      "strictly_increasing": true,
+      "theta_formula_cells": 0,
+      "raw_score_codebook_label": "S1=sum(x1 to x10,x36,x37,x50 to x53,x57)",
+      "theta_codebook_label": "T10_theta_S1 Thinking skills including computational thinking"
+    },
+    {
+      "raw_score": "S2",
+      "theta": "T10_theta_S2",
+      "n": 541,
+      "item_sum_exact_matches": 541,
+      "raw_score_levels": 32,
+      "theta_levels": 32,
+      "theta_lookup_exact_matches": 541,
+      "strictly_increasing": true,
+      "theta_formula_cells": 0,
+      "raw_score_codebook_label": "S2=sum(x1 to x16,x28 to x35,x38 to x44,x54 to x56)",
+      "theta_codebook_label": "T10_theta_S2 Numbers and numerical operations"
+    },
+    {
+      "raw_score": "S3",
+      "theta": "T10_theta_S3",
+      "n": 541,
+      "item_sum_exact_matches": 541,
+      "raw_score_levels": 6,
+      "theta_levels": 6,
+      "theta_lookup_exact_matches": 541,
+      "strictly_increasing": true,
+      "theta_formula_cells": 0,
+      "raw_score_codebook_label": "S3=sum(x25 to x27,x48,x49)",
+      "theta_codebook_label": "T10_theta_S3 Algebra (preconditions)"
+    },
+    {
+      "raw_score": "S5",
+      "theta": "T10_theta_S5",
+      "n": 541,
+      "item_sum_exact_matches": 541,
+      "raw_score_levels": 9,
+      "theta_levels": 9,
+      "theta_lookup_exact_matches": 541,
+      "strictly_increasing": true,
+      "theta_formula_cells": 0,
+      "raw_score_codebook_label": "S5=sum(x17 to x21,x45 to x47)",
+      "theta_codebook_label": "T10_theta_S5 Geometry and measurement"
+    },
+    {
+      "raw_score": "S6",
+      "theta": "T10_theta_S6",
+      "n": 541,
+      "item_sum_exact_matches": 541,
+      "raw_score_levels": 8,
+      "theta_levels": 8,
+      "theta_lookup_exact_matches": 541,
+      "strictly_increasing": true,
+      "theta_formula_cells": 0,
+      "raw_score_codebook_label": "S6=sum(x22 to x24,x50 to x53)",
+      "theta_codebook_label": "T10_theta_S6 Data handling, statistics and probability (preconditions)"
+    }
+  ],
+  "line_chart_display_to_source": {
+    "S1": "T10_theta_S1",
+    "S2": "T10_theta_S2",
+    "S3": "T10_theta_S3",
+    "S4": "T10_theta_S5",
+    "S5": "T10_theta_S6"
+  },
+  "archived_means_exact_at_three_decimals": true,
+  "input_sha256": {
+    "data\\EQTd_DAi_25_cleaned 3_1 for Prince.xlsx": "320346190cbab0fba1ff98f7cb848faaac04bc60a7fcef74df04f47573be325c",
+    "narrative_embedding_clustering\\outputs\\template_A\\all_MiniLM_L6_v2\\narrative_clusters.csv": "db1bb6480f13b0677d433f6710f6c9f2f609132937112e818f43ebbaf01c1c81",
+    "narrative_embedding_clustering\\reviewer_ablation_results\\external_validity_theta_cluster_means.csv": "caf2adb0172f57e4a6e59c7db38107098791a4ea9d9c93c175fa9c67a466f5a6"
+  },
+  "interpretation": {
+    "established": "Theta is one-to-one and increasing in each corresponding raw score in these 541 records, including differing response patterns.",
+    "not_established": "Original estimator, calibration sample, item parameters, meaning of T10, scale transform, or treatment of extreme scores.",
+    "caution": "Observed score-level mappings do not identify the original scoring algorithm or establish a separate measurement source."
+  }
+}

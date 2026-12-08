@@ -1,0 +1,11 @@
+{
+  "current_artifact_macro_r2": {
+    "Narrative_Clusters": 0.47276255387628685,
+    "Numeric_Clusters": 0.3903151687300032
+  },
+  "historical_macro_r2": {
+    "Narrative_Clusters": 0.47276255387628696,
+    "Numeric_Clusters": 0.4700942959838015
+  },
+  "scope": "Same split/model semantics and merge order as legacy code, using current artifacts. No subject relabeling. Differences can reflect artifact or software-version changes; historical inputs/OOF predictions were not versioned in the saved summary."
+}

@@ -1,0 +1,26 @@
+{
+  "python": "3.13.9",
+  "numpy": "2.2.1",
+  "pandas": "2.2.3",
+  "scipy": "1.15.2",
+  "sklearn": "1.6.1",
+  "sha256": {
+    "narrative_embedding_clustering\\revision_checks.py": "18cc2426f33e8da1068d22161e5993837013e951fec0a8a6e6b1070555795a98",
+    "cluster_knowledge_trajectories.py": "ed817ca461f5242fafbf7b85c7caa5042e27d3bae6720ad68ba606e8886b2590",
+    "narrative_embedding_clustering\\01_build_narratives.py": "822dcce0031b5e5a8a1e312af91f7a9a51211e323707479760339c26cdf7224f",
+    "narrative_embedding_clustering\\02_compute_embeddings.py": "0a372b1de26f7dfc9fd22545d098ebbe28edfd5a64c2c8534918e352b8ebcd48",
+    "narrative_embedding_clustering\\03_cluster_embeddings.py": "84d66a8119b7a3c9007394f1765bd99a5f2ea89e01a7646aa6e8743dd9cdf5c2",
+    "narrative_embedding_clustering\\reviewer_ablation.py": "4cdd6e4a84733991055e306af868cb334203a3f23bd1c4109933bec75e2eb6fe",
+    "diagnostics\\cluster input features\\derived_features.csv": "7087852393e2444bd2d6afe605118f535b9b2e6b8bf8108fcb07fd08b9627adf",
+    "diagnostics\\cluster input features\\marks_with_clusters.csv": "8781546e05120604a3445a949566207b91ca57d28eb868947b550464232ee922",
+    "data\\DigiArvi_25_itemwise.csv": "c40d4421a2b07df6603a0440980b487892f4601aaf388163e461878314e7ffd0",
+    "data\\EQTd_DAi_25_cleaned 3_1 for Prince.xlsx": "320346190cbab0fba1ff98f7cb848faaac04bc60a7fcef74df04f47573be325c",
+    "diagnostics\\student cluster labels\\student_clusters.csv": "994c03555dd28e13eef44f099eccd2798ca3e5f575b422790728bcc5dba219bb",
+    "narrative_embedding_clustering\\outputs\\template_A\\all_MiniLM_L6_v2\\narrative_clusters.csv": "db1bb6480f13b0677d433f6710f6c9f2f609132937112e818f43ebbaf01c1c81",
+    "narrative_embedding_clustering\\outputs\\template_A\\all_MiniLM_L6_v2\\embeddings.npy": "0d9345e30797b65b7d557c63d8d74b14a6747f6ac46414ff622ae82952db27a9",
+    "narrative_embedding_clustering\\outputs\\template_C\\all_MiniLM_L6_v2\\narratives_C.csv": "9dada96b5c3e20e2e99ba344b01222e965575378fc22466e71fda63075497466",
+    "narrative_embedding_clustering\\outputs\\template_B\\all_MiniLM_L6_v2\\narratives_B.csv": "fccf3b8b3c86c1b7832edeaa74a18e01ef345e69a2b67dc374a61bf88dd9a089",
+    "narrative_embedding_clustering\\outputs\\template_A\\all_MiniLM_L6_v2\\narratives.csv": "5d5d778c96fc1880e0da46484be4cfb468680692244ca623eb2c3ff32b7ba701",
+    "narrative_embedding_clustering\\reviewer_ablation_results\\predictive_validity_cv.csv": "dd846c8612b2b380007d0cb4ea0d0ec07de724aadcd6ac25e3fc8bea7586dd4f"
+  }
+}

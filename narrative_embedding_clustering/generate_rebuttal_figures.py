@@ -11,6 +11,7 @@ Unified script combining all reviewer-response visualizations:
 Outputs: reviewer_ablation_results/figures/
 """
 
+import argparse
 import warnings
 from pathlib import Path
 
@@ -20,6 +21,8 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import matplotlib.lines as mlines
 import seaborn as sns
+
+import plot_corrected_evaluation
 
 warnings.filterwarnings("ignore")
 
@@ -141,7 +144,7 @@ def load_all_data():
         "profiles": pd.read_csv(RESULTS_DIR / "granularity_cluster_mean_profiles.csv"),
         "sweep": pd.read_csv(RESULTS_DIR / "weight_sensitivity_sweep.csv"),
         "anova": pd.read_csv(RESULTS_DIR / "anova_confound_check.csv"),
-        "cv": pd.read_csv(RESULTS_DIR / "predictive_validity_cv.csv"),
+        "cv": pd.read_csv(RESULTS_DIR / "corrected_evaluation" / "predictive_validity_cv.csv"),
         "repr_feat": pd.read_csv(RESULTS_DIR / "representational_validity_per_feature.csv"),
     }
 
@@ -234,10 +237,12 @@ def plot_equal_dims_comparison(data):
     mini = abl[abl["Model"] == "MiniLM"].sort_values("PCA_dims").reset_index(drop=True)
     mini_pos = [pos_map[int(d)] for d in mini["PCA_dims"]]
 
-    # Composite formula matches the final heatmap
-    # (plot_model_comparison_heatmap.py): bounds are from the 6 narrative
-    # models at their AICc-best K (numeric excluded). This guarantees the
-    # Strategy C + MiniLM PCA=8 point in this panel equals the heatmap value.
+    # Composite formula uses the same normalization bounds as the final
+    # heatmap (plot_model_comparison_heatmap.py): bounds are from the 6
+    # narrative models at their AICc-best K (numeric excluded). Small
+    # differences versus the heatmap remain because this sweep uses
+    # unrounded source values whereas the heatmap reads the rounded
+    # comparison CSV.
     B = NORM_BOUNDS
 
     # All normalised metrics are clipped to [0, 1] so PCA-sweep values that
@@ -255,10 +260,10 @@ def plot_equal_dims_comparison(data):
         return np.clip(v, 0.0, 1.0)
 
     def _ari_n(x):
-        x = np.asarray(x, float)
-        # ARI vs self for numeric is undefined; fill NaN → 0 so composite isn't boosted.
-        x = np.where(np.isnan(x), 0.0, x)
-        v = x / B["ari_max"] if B["ari_max"] > 0 else np.zeros_like(x)
+        # ARI normalization is only applied to narrative sweep values here;
+        # baseline self-agreement is trivially 1 and is not a comparative
+        # criterion, so no numeric ARI reference is drawn below.
+        v = np.asarray(x, float) / B["ari_max"] if B["ari_max"] > 0 else np.zeros_like(np.asarray(x, float))
         return np.clip(v, 0.0, 1.0)
 
     def _eta_n(x):
@@ -275,21 +280,27 @@ def plot_equal_dims_comparison(data):
         mini["Davies_Bouldin"], mini["ARI_vs_Numeric"], mini["Mean_Eta2"],
     ))
 
-    numeric_comp = float(_composite(
-        np.array([NUMERIC_REF["Silhouette"]]),
-        np.array([NUMERIC_REF["Calinski_Harabasz"]]),
-        np.array([NUMERIC_REF["Davies_Bouldin"]]),
-        np.array([NUMERIC_REF["ARI"]]),
-        np.array([NUMERIC_REF["Mean_Eta2"]]),
-    )[0])
+    # Display-only numeric reference values, consistent with the retained
+    # heatmap display: the shown numeric silhouette is the legacy Euclidean
+    # 0.1312 (the corrected cosine value in the comparison CSV is
+    # intentionally not used for display). The Composite and ARI panels get
+    # no numeric reference line: baseline self-agreement is trivially 1 and
+    # is not applicable as a comparative criterion. The global NUMERIC_REF
+    # loader is left untouched for the other figures.
+    numeric_ref_display = {
+        "Silhouette": 0.1312,
+        "Calinski_Harabasz": 144.7685,
+        "Davies_Bouldin": 1.5169,
+        "Mean_Eta2": 0.3964,
+    }
 
     metric_specs = [
-        ("Composite score (higher is better)",      "Composite",         numeric_comp,                     "#AD1457", "P", False),
-        ("Mean η² (higher is better)",              "Mean_Eta2",         NUMERIC_REF["Mean_Eta2"],         "#1976D2", "o", False),
-        ("Silhouette — Cosine (higher is better)",  "Silhouette_Cosine", NUMERIC_REF["Silhouette"],        "#2E7D32", "s", False),
-        ("Calinski–Harabasz (higher is better)",    "Calinski_Harabasz", NUMERIC_REF["Calinski_Harabasz"], "#E65100", "^", False),
-        ("Davies–Bouldin (lower is better)",        "Davies_Bouldin",    NUMERIC_REF["Davies_Bouldin"],    "#6A1B9A", "D", True),
-        ("ARI vs Numeric (partition agreement)",    "ARI_vs_Numeric",    NUMERIC_REF["ARI"],               "#00838F", "v", False),
+        ("Composite score (higher is better)",      "Composite",         None,                                      "#AD1457", "P", False),
+        ("Mean Domain η² (higher is better)",       "Mean_Eta2",         numeric_ref_display["Mean_Eta2"],         "#1976D2", "o", False),
+        ("Silhouette — Cosine (higher is better)",  "Silhouette_Cosine", numeric_ref_display["Silhouette"],        "#2E7D32", "s", False),
+        ("Calinski–Harabasz (higher is better)",    "Calinski_Harabasz", numeric_ref_display["Calinski_Harabasz"], "#E65100", "^", False),
+        ("Davies–Bouldin (lower is better)",        "Davies_Bouldin",    numeric_ref_display["Davies_Bouldin"],    "#6A1B9A", "D", True),
+        ("ARI vs Numeric (partition agreement)",    "ARI_vs_Numeric",    None,                                      "#00838F", "v", False),
     ]
 
     for ax, (title, col, ref, color, marker, lower_better) in zip(ax_grid, metric_specs):
@@ -344,16 +355,12 @@ def plot_equal_dims_comparison(data):
         fontsize=12, fontweight="bold", y=1.01,
     )
 
-    plt.tight_layout(rect=(0, 0.14, 1, 1))
+    plt.tight_layout(rect=(0, 0.08, 1, 1))
 
-    # Green conclusion note below the grid (wrapped to keep box narrow).
+    # Neutral note below the grid (same boxed style as before).
     note = (
-        "Conclusion: Strategy C + MiniLM dominates the numeric baseline on the composite\n"
-        f"score and every individual metric across PCA 2–100 (numeric baseline = {NUMERIC_REF['dims']} dims);\n"
-        "reported PCA=8 (matching numeric baseline) sits on the plateau of each metric.\n"
-        "Low ARI (≤0.22) further\n"
-        "shows narrative partitions are structurally distinct, not a rescaling of numeric\n"
-        "ones — SEMANTIC ENCODING drives the gain, not dimensionality."
+        "Metrics vary with PCA dimensionality. Numeric reference lines are shown only for measured individual metrics.\n"
+        "The vertical dotted line marks the reported PCA = 8 configuration."
     )
     fig.text(0.5, 0.02, note, ha="center", va="bottom", fontsize=9.5,
              style="italic",
@@ -769,18 +776,19 @@ def plot_hierarchical_granularity():
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# FIGURE 9: ANOVA Confound Check (Within-Subject Kruskal-Wallis)
+# FIGURE 9: Domain-wise cluster score associations
 # ══════════════════════════════════════════════════════════════════════════
 
 
 def plot_anova_confound(data):
     anova = data["anova"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.8))
 
     subjects = anova["Subject"].tolist()
-    # Remap to sequential S1..S5 for figure display (S5->S4, S6->S5)
-    display_labels = [f"S{i+1}" for i in range(len(subjects))]
+    # Display domains sequentially; preserve source column identifiers.
+    display_map = {"S1": "S1", "S2": "S2", "S3": "S3", "S5": "S4", "S6": "S5"}
+    display_labels = [display_map[s] for s in subjects]
     x = np.arange(len(subjects))
 
     # Panel 1: H-statistic bars with significance stars
@@ -792,16 +800,16 @@ def plot_anova_confound(data):
                 f"{bar.get_height():.0f}\n{stars}", ha="center", va="bottom", fontsize=8)
     ax.set_xticks(x)
     ax.set_xticklabels(display_labels)
-    ax.set_xlabel("Subject Area")
+    ax.set_xlabel("Assessment domain")
     ax.set_ylabel("Kruskal-Wallis H")
-    ax.set_title("Within-Subject H-Statistic\n(All p < 0.001)", fontweight="bold")
-    # Critical threshold: H ~ χ²(7), p<0.001 ≈ 24.3 (K=8 clusters)
+    ax.set_title("Kruskal-Wallis H by Assessment Domain\n(All p < 0.001)", fontweight="bold")
     ax.axhline(24.3, color="#212121", linestyle="--", linewidth=1.2, alpha=0.7)
-    ax.text(len(subjects) - 0.5, 30, "p<0.001 (24.3)", fontsize=8.5, color="#212121",
+    ax.text(len(subjects) - 0.5, 30, "p < 0.001 (H = 24.3)", fontsize=8.5, color="#212121",
             ha="right", va="bottom", fontweight="bold")
+    ax.set_ylim(0, anova["H_statistic"].max() * 1.18)
     ax.grid(axis="y", alpha=0.3)
 
-    # Panel 2: Eta-squared bars with benchmarks
+    # Panel 2: Eta-squared bars
     ax = axes[1]
     bars = ax.bar(x, anova["Eta_squared"], color="#E65100", alpha=0.85, edgecolor="white")
     for bar in bars:
@@ -816,19 +824,27 @@ def plot_anova_confound(data):
 
     ax.set_xticks(x)
     ax.set_xticklabels(display_labels)
-    ax.set_xlabel("Subject Area")
-    ax.set_ylabel("η² (Effect Size)")
-    ax.set_title("Within-Subject Effect Size\n(Clusters → Scores, per Subject)", fontweight="bold")
+    ax.set_xlabel("Assessment domain")
+    ax.set_ylabel("Score-based η²")
+    ax.set_title("Domain-Specific Score Association (η²)", fontweight="bold")
     ax.set_ylim(0, max(anova["Eta_squared"]) * 1.2)
     ax.grid(axis="y", alpha=0.3)
 
-    fig.suptitle("Kruskal-Wallis Confound Check: Narrative Clusters Separate Students WITHIN Every Subject",
-                 fontsize=12, fontweight="bold", y=1.02)
-    fig.tight_layout()
-    out = FIGS_DIR / "fig9_anova_confound.png"
-    fig.savefig(out, dpi=300)
+    fig.suptitle("Kruskal-Wallis Tests and Score-Based Effect Sizes Across Assessment Domains",
+                 fontsize=12, fontweight="bold", y=0.99)
+    footer = ("Full-cohort, same-assessment associations; not cross-validated prediction.\n"
+              "η² is calculated separately from the rank-based test; medium/large lines are "
+              "conventional reference benchmarks. *** p < 0.001.")
+    fig.text(0.5, 0.01, footer, ha="center", va="bottom", fontsize=7, style="italic")
+    fig.tight_layout(rect=(0, 0.06, 1, 0.99))
+    for suffix in ("png", "pdf", "svg"):
+        out = FIGS_DIR / f"fig9_anova_confound.{suffix}"
+        if suffix == "png":
+            fig.savefig(out, dpi=300)
+        else:
+            fig.savefig(out)
+        print(f"  {out.name}")
     plt.close(fig)
-    print(f"  {out.name}")
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -837,69 +853,12 @@ def plot_anova_confound(data):
 
 
 def plot_predictive_validity(data):
-    cv = data["cv"]
+    """Compatibility delegate: renders corrected fig10 from frozen files only.
 
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
-
-    # Panel 1: Grouped bar by condition and subject
-    ax = axes[0]
-    conditions = ["Narrative_Clusters", "Numeric_Clusters", "Raw_Features"]
-    cond_labels = ["Strategy C\n+ MiniLM", "Numeric\nClusters", "Raw\nFeatures"]
-    cond_colors = [C_MINILM, C_NUMERIC, "#4CAF50"]
-
-    subjects = sorted(cv["Subject"].unique())
-    x = np.arange(len(subjects))
-    width = 0.25
-
-    for i, (cond, label, color) in enumerate(zip(conditions, cond_labels, cond_colors)):
-        vals = cv[cv["Condition"] == cond].sort_values("Subject")["R2"].values
-        bars = ax.bar(x + i * width, vals, width, label=label, color=color,
-                      alpha=0.85, edgecolor="white")
-        for bar, v in zip(bars, vals):
-            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height(),
-                    f"{v:.2f}", ha="center", va="bottom", fontsize=6.5)
-
-    ax.set_xticks(x + width)
-    ax.set_xticklabels(subjects)
-    ax.set_xlabel("Subject Area")
-    ax.set_ylabel("R² (5-Fold CV)")
-    ax.set_title("Predictive Validity: Cluster Membership → Score Prediction", fontweight="bold")
-    ax.legend(loc="upper right", fontsize=8)
-    ax.set_ylim(0, 1.0)
-    ax.grid(axis="y", alpha=0.3)
-
-    # Panel 2: Mean R² comparison
-    ax = axes[1]
-    all_conditions = ["Raw_Features", "Nar_Clusters+Raw", "Num_Clusters+Raw",
-                      "Numeric_Clusters", "Narrative_Clusters"]
-    all_labels = ["Raw Features", "Strategy C +\nMiniLM + Raw", "Numeric +\nRaw",
-                  "Numeric\nClusters", "Strategy C\n+ MiniLM"]
-    all_colors = ["#4CAF50", "#1565C0", "#616161", C_NUMERIC, C_MINILM]
-
-    mean_r2 = []
-    for cond in all_conditions:
-        mean_r2.append(cv[cv["Condition"] == cond]["R2"].mean())
-
-    bars = ax.barh(range(len(all_conditions)), mean_r2,
-                   color=all_colors, alpha=0.85, edgecolor="white")
-    for bar, v in zip(bars, mean_r2):
-        ax.text(v + 0.005, bar.get_y() + bar.get_height() / 2,
-                f"{v:.3f}", va="center", fontsize=9)
-
-    ax.set_yticks(range(len(all_conditions)))
-    ax.set_yticklabels(all_labels, fontsize=9)
-    ax.set_xlabel("Mean R² (across subjects)")
-    ax.set_title("Mean Predictive Validity Across All Subjects", fontweight="bold")
-    ax.set_xlim(0, max(mean_r2) * 1.15)
-    ax.grid(axis="x", alpha=0.3)
-
-    fig.suptitle("External Predictive Validity: 5-Fold Cross-Validation Score Prediction",
-                 fontsize=12, fontweight="bold", y=1.02)
-    fig.tight_layout()
-    out = FIGS_DIR / "fig10_predictive_validity.png"
-    fig.savefig(out, dpi=300)
-    plt.close(fig)
-    print(f"  {out.name}")
+    The `data` argument is accepted for legacy callers and ignored;
+    there is no fallback to the archived results.
+    """
+    return plot_corrected_evaluation.plot_predictive_validity(figures_dir=FIGS_DIR)
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -1013,7 +972,16 @@ def plot_theta_line_chart_s1_s5():
 # MAIN
 # ══════════════════════════════════════════════════════════════════════════
 
-def main():
+def legacy_main():
+    """Archived descriptive figure pipeline (pre-correction claims).
+
+    WARNING: these figures are archived descriptive analyses that have NOT been
+    revalidated for the revised fold-local claims; their outputs are not
+    independent external validation. fig10 still routes to the corrected
+    renderer. Use only for historical comparison.
+    """
+    print("WARNING: legacy descriptive figures are archived, unrevalidated "
+          "analyses, not independent external validation.\n")
     print(f"Generating rebuttal figures to: {FIGS_DIR}\n")
     data = load_all_data()
 
@@ -1035,17 +1003,22 @@ def main():
     for f in sorted(FIGS_DIR.glob("fig*.png")):
         print(f"  {f.name}")
 
-    # Delete old separate scripts
-    old_scripts = [
-        BASE_DIR / "plot_reviewer_ablation.py",
-        BASE_DIR / "plot_equal_dims_comparison.py",
-        BASE_DIR / "plot_template_robustness.py",
-    ]
-    print(f"\nCleaning up old scripts...")
-    for script in old_scripts:
-        if script.exists():
-            script.unlink()
-            print(f"  Deleted: {script.name}")
+
+def main():
+    """Default: render only the corrected fold-local figure set (no fitting)."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--legacy-descriptive", action="store_true",
+                        help="Render the archived descriptive figure set instead "
+                             "(unrevalidated; not independent external validation).")
+    args = parser.parse_args()
+    if args.legacy_descriptive:
+        legacy_main()
+        return
+    figures_dir = plot_corrected_evaluation.DEFAULT_FIGURES_DIR
+    figures_dir.mkdir(parents=True, exist_ok=True)
+    print(f"Generating corrected evaluation figures to: {figures_dir}\n")
+    for path in plot_corrected_evaluation.render_all():
+        print(f"  {path.name}")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
-Template,Model,Winner K,Winner Cov,Silhouette (Cosine),Calinski-Harabasz,Davies-Bouldin,ARI (vs Numeric),Mean Eta^2
-Template A,MiniLM,8,full,0.488,282.2785,1.077,0.1766,0.483
-Template A,MPNet,7,full,0.4426,353.7482,1.3698,0.1906,0.4364
-Template B,MiniLM,6,full,0.3787,214.5022,1.1898,0.1836,0.4864
-Template B,MPNet,10,tied,0.4614,182.9747,1.0376,0.1428,0.5104
-Template C,MiniLM,10,tied,0.0689,43.2834,1.8497,0.0627,0.1276
-Template C,MPNet,9,tied,0.0898,42.1718,2.008,0.0325,0.0545
-Numeric,GMM-AICc,5,full,0.1312,144.7685,1.5169,,0.396353615190689
+Template,Model,Winner K,Winner Cov,Silhouette (Cosine),Silhouette Space,CH/DB Space,Calinski-Harabasz,Davies-Bouldin,ARI (vs Numeric),Mean Eta^2
+Template A,MiniLM,8,full,0.488,Raw MiniLM embeddings,Embedding PCA8 (saved full-cohort partition),282.2785,1.077,0.1766,0.483
+Template A,MPNet,7,full,0.4426,Raw MPNet embeddings,Embedding PCA8 (saved full-cohort partition),353.7482,1.3698,0.1906,0.4364
+Template B,MiniLM,6,full,0.3787,Raw MiniLM embeddings,Embedding PCA8 (saved full-cohort partition),214.5022,1.1898,0.1836,0.4864
+Template B,MPNet,10,tied,0.4614,Raw MPNet embeddings,Embedding PCA8 (saved full-cohort partition),182.9747,1.0376,0.1428,0.5104
+Template C,MiniLM,10,tied,0.0689,Raw MiniLM embeddings,Embedding PCA8 (saved full-cohort partition),43.2834,1.8497,0.0627,0.1276
+Template C,MPNet,9,tied,0.0898,Raw MPNet embeddings,Embedding PCA8 (saved full-cohort partition),42.1718,2.008,0.0325,0.0545
+Numeric,GMM-AICc,5,full,0.1697,Standardized numeric features (8 inputs),Standardized numeric features (8 inputs),144.7685,1.5169,,0.3963536151906891

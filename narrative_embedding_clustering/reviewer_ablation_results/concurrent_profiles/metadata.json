@@ -1,0 +1,204 @@
+{
+  "cohort_n": 537,
+  "cluster_column": "narrative_gmm_aicc_best_label",
+  "cluster_order": [
+    3,
+    4,
+    0,
+    6,
+    7,
+    2,
+    5,
+    1
+  ],
+  "cluster_order_reason": "Descending observed full-cohort mean TOTAL score",
+  "cluster_sizes": {
+    "3": 57,
+    "4": 45,
+    "0": 47,
+    "6": 100,
+    "7": 74,
+    "2": 85,
+    "5": 39,
+    "1": 90
+  },
+  "domains": [
+    {
+      "display": "S1",
+      "source": "S1",
+      "name": "Thinking skills",
+      "max_score": 17,
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        36,
+        37,
+        50,
+        51,
+        52,
+        53,
+        57
+      ],
+      "percent_of_57_items": 29.82456140350877
+    },
+    {
+      "display": "S2",
+      "source": "S2",
+      "name": "Numbers and operations",
+      "max_score": 34,
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        54,
+        55,
+        56
+      ],
+      "percent_of_57_items": 59.64912280701754
+    },
+    {
+      "display": "S3",
+      "source": "S3",
+      "name": "Algebra",
+      "max_score": 5,
+      "items": [
+        25,
+        26,
+        27,
+        48,
+        49
+      ],
+      "percent_of_57_items": 8.771929824561404
+    },
+    {
+      "display": "S4",
+      "source": "S5",
+      "name": "Geometry and measurement",
+      "max_score": 8,
+      "items": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        45,
+        46,
+        47
+      ],
+      "percent_of_57_items": 14.035087719298245
+    },
+    {
+      "display": "S5",
+      "source": "S6",
+      "name": "Data handling",
+      "max_score": 7,
+      "items": [
+        22,
+        23,
+        24,
+        50,
+        51,
+        52,
+        53
+      ],
+      "percent_of_57_items": 12.280701754385966
+    }
+  ],
+  "questions": [
+    {
+      "source_column": "self_perception_1",
+      "question": "I like to be in school",
+      "n_observed": 509,
+      "n_missing": 28
+    },
+    {
+      "source_column": "self_perception_2",
+      "question": "I like mathematics",
+      "n_observed": 500,
+      "n_missing": 37
+    },
+    {
+      "source_column": "self_perception_4",
+      "question": "It is important for me to know mathematics",
+      "n_observed": 492,
+      "n_missing": 45
+    },
+    {
+      "source_column": "self_perception_5",
+      "question": "I'm good in reading",
+      "n_observed": 491,
+      "n_missing": 46
+    },
+    {
+      "source_column": "self_perception_6",
+      "question": "I'm good in writing",
+      "n_observed": 499,
+      "n_missing": 38
+    }
+  ],
+  "categories": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "Missing"
+  ],
+  "questionnaire_cautions": [
+    "The workbook codebook gives item wording but no response anchors.",
+    "Code 0 is retained as recorded; it is not assumed to be missing or disagreement.",
+    "Blank cells are shown separately as Missing; no imputation.",
+    "self_perception_3 (I'm good in mathematics) is codebook-listed but absent from data.",
+    "MEAN_PERCPT is omitted: mixed item content and undocumented composite scoring.",
+    "Questionnaire administration timing and pipeline-wide exclusion are not established here."
+  ],
+  "score_cautions": [
+    "Percent correct = 100 * domain score / documented number of binary scored items.",
+    "This is not percentage variance explained or IRT converted to a percentage.",
+    "Domain memberships overlap and are not a partition of the 57 items.",
+    "Percentage correct is not adjusted for differences in domain difficulty.",
+    "Supplied IRT scale units/calibration are not established; no cross-domain equating assumed.",
+    "These are full-cohort same-assessment descriptions, not cross-validated or external validation."
+  ],
+  "source_sha256": {
+    "data\\EQTd_DAi_25_cleaned 3_1 for Prince.xlsx": "320346190cbab0fba1ff98f7cb848faaac04bc60a7fcef74df04f47573be325c",
+    "narrative_embedding_clustering\\outputs\\template_A\\all_MiniLM_L6_v2\\narrative_clusters.csv": "db1bb6480f13b0677d433f6710f6c9f2f609132937112e818f43ebbaf01c1c81"
+  },
+  "theta_audit": "reviewer_ablation_results/comment_1_2/audit/theta_provenance.json"
+}
